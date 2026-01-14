@@ -1,0 +1,45 @@
+# spring props
+spring:
+  application:
+    name: spring-jdbc-pg
+  threads:
+    virtual:
+      enabled: true
+  # datasource props
+  datasource:
+    url: jdbc:postgresql://pg-209a0309-superuser-always-free.l.aivencloud.com:19168/${PG_DATABASE:postgres}
+    username: ${PG_USER:postgres}
+    password: ${PG_PASS:password}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      schema: public
+      pool-name: SpringJdbcPool
+      minimum-idle: 5
+      maximum-pool-size: 20
+      idle-timeout: 300000
+      max-lifetime: 1200000
+      connection-timeout: 20000
+      data-source-properties:
+        prepareThreshold: 5
+        preparedStatementCacheQueries: 256
+        preparedStatementCacheSizeMiB: 10
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:db/schema.sql
+      data-locations: classpath:db/seed.sql
+# logging props
+logging:
+  level:
+    root: info
+    org.springframework.jdbc.core: debug
+    com.arabicaman.jdbcpgtutorial: debug
+# actuator props
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always

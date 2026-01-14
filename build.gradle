@@ -1,0 +1,127 @@
+plugins {
+    id 'java'
+    id 'checkstyle'
+    id 'org.springframework.boot' version '4.0.1'
+    id 'io.spring.dependency-management' version '1.1.7'
+    id 'com.diffplug.spotless' version '8.1.0'
+}
+
+group = 'com.arabicaman'
+version = '1.0.0'
+description = 'Demo project to use spring plain jdbc'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+}
+
+configurations {
+    compileOnly {
+        extendsFrom annotationProcessor
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    // starters
+    implementation 'org.springframework.boot:spring-boot-starter-actuator'
+    implementation 'org.springframework.boot:spring-boot-starter-jdbc'
+    implementation 'org.springframework.boot:spring-boot-starter-validation'
+    implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+    // postgres
+    annotationProcessor 'org.projectlombok:lombok'
+    // lombok
+    compileOnly 'org.projectlombok:lombok'
+    runtimeOnly 'org.postgresql:postgresql'
+    // testing
+    testImplementation 'org.springframework.boot:spring-boot-starter-actuator-test'
+    testImplementation 'org.springframework.boot:spring-boot-starter-jdbc-test'
+    testImplementation 'org.springframework.boot:spring-boot-starter-validation-test'
+    testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+    testImplementation 'org.springframework.boot:spring-boot-testcontainers'
+    testImplementation 'org.testcontainers:testcontainers-junit-jupiter'
+    testImplementation 'org.testcontainers:testcontainers-postgresql'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+spotless {
+    java {
+        googleJavaFormat('1.33.0').aosp()
+        removeUnusedImports()
+        trimTrailingWhitespace()
+        endWithNewline()
+        replace 'Copyright Fix', '©', '(c)'
+    }
+}
+
+checkstyle {
+    toolVersion = '13.0.0'
+    ignoreFailures = false
+    configFile = file("${project.rootDir}/config/checkstyle/checkstyle.xml")
+}
+
+tasks.register("loadEnv") {
+    group = "environment"
+    description = "Loads .env file and sets system properties"
+    doLast {
+        def envFile = file(".env")
+        if (!envFile.exists()) {
+            logger.warn(".env file not found, skipping environment loading.")
+            return
+        }
+        envFile.eachLine { line ->
+            line = line.trim()
+            if (!line || line.startsWith("#")) return
+            def parts = line.split("=", 2)
+            if (parts.size() < 2) {
+                logger.warn("Skipping invalid line in .env: '$line'")
+                return
+            }
+            def key = parts[0].trim()
+            def value = parts[1].trim()
+            System.setProperty(key, value)
+            logger.lifecycle("Loaded env var: $key")
+        }
+    }
+}
+
+
+tasks.matching { it.name == "build" || it.name.startsWith("boot") }.configureEach {
+    dependsOn(tasks.named("loadEnv"))
+}
+
+tasks.withType(Checkstyle).configureEach {
+    dependsOn 'spotlessApply'
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.compilerArgs += ['--enable-preview']
+}
+
+tasks.withType(Test).configureEach {
+    jvmArgs += ['--enable-preview']
+}
+
+tasks.withType(JavaExec).configureEach {
+    jvmArgs += ['--enable-preview']
+}
+
+tasks.register('installGitHooks', Copy) {
+    from new File(rootProject.rootDir, 'config/githook/pre-commit')
+    into { new File(rootProject.rootDir, '.git/hooks') }
+    eachFile {
+        it.permissions {
+            unix(0755)
+        }
+    }
+}
+
+build.dependsOn installGitHooks

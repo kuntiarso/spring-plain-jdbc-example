@@ -1,0 +1,7 @@
+#!/bin/sh
+# 1. Run spotless to fix formatting
+echo "Running spotless..."
+./gradlew spotlessApply
+
+# 2. Re-add the fixed files to the commit
+git add .
