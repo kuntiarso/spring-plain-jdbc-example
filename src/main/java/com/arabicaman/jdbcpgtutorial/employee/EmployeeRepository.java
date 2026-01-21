@@ -1,5 +1,6 @@
 package com.arabicaman.jdbcpgtutorial.employee;
 
+import com.arabicaman.jdbcpgtutorial.employee.projection.EmployeeSummary;
 import java.math.BigDecimal;
 import java.util.HashMap;
 import java.util.List;
